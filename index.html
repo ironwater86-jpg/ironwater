@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MyApp">
+<meta name="theme-color" content="#ffffff">
+<title>MyApp</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --bg: #f7f7f5;
+    --surface: #ffffff;
+    --border: #e8e8e5;
+    --text: #1a1a1a;
+    --text-2: #666;
+    --text-3: #aaa;
+    --accent: #1a1a1a;
+    --red: #e74c3c;
+    --blue: #3b82f6;
+    --green: #22c55e;
+    --orange: #f97316;
+    --purple: #a855f7;
+    --radius: 14px;
+    --tab-h: 72px;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  html, body { height: 100%; overflow: hidden; background: var(--bg); font-family: 'Pretendard', -apple-system, sans-serif; color: var(--text); }
+
+  /* ── LAYOUT ── */
+  #app { display: flex; flex-direction: column; height: 100%; }
+  .screen { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding: 0 0 calc(var(--tab-h) + var(--safe-bottom) + 16px); }
+  .screen-header { padding: 56px 20px 16px; position: sticky; top: 0; background: var(--bg); z-index: 10; }
+  .screen-title { font-size: 28px; font-weight: 600; letter-spacing: -0.5px; }
+  .screen-subtitle { font-size: 13px; color: var(--text-3); margin-top: 2px; }
+
+  /* ── TABS ── */
+  .tab-bar { position: fixed; bottom: 0; left: 0; right: 0; height: calc(var(--tab-h) + var(--safe-bottom)); background: rgba(255,255,255,0.92); backdrop-filter: blur(20px); border-top: 1px solid var(--border); display: flex; z-index: 100; padding-bottom: var(--safe-bottom); }
+  .tab-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; transition: opacity .15s; }
+  .tab-item:active { opacity: .6; }
+  .tab-icon { font-size: 22px; line-height: 1; }
+  .tab-label { font-size: 10px; font-weight: 500; color: var(--text-3); }
+  .tab-item.active .tab-label { color: var(--accent); font-weight: 600; }
+  .tab-item.active .tab-icon { filter: none; }
+
+  /* ── HIDDEN ── */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ── CARDS ── */
+  .card { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); margin: 0 16px 10px; overflow: hidden; }
+  .card-row { display: flex; align-items: center; padding: 14px 16px; gap: 12px; border-bottom: 1px solid var(--border); }
+  .card-row:last-child { border-bottom: none; }
+
+  /* ── SECTION LABEL ── */
+  .section-label { font-size: 12px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: .6px; padding: 16px 20px 6px; }
+
+  /* ── BUTTONS ── */
+  .btn-fab { position: fixed; bottom: calc(var(--tab-h) + var(--safe-bottom) + 16px); right: 20px; width: 52px; height: 52px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 24px; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 90; transition: transform .1s; }
+  .btn-fab:active { transform: scale(.92); }
+
+  /* ── MODAL ── */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 200; display: none; align-items: flex-end; }
+  .modal-overlay.open { display: flex; }
+  .modal-sheet { background: var(--surface); border-radius: 20px 20px 0 0; padding: 8px 20px calc(20px + var(--safe-bottom)); width: 100%; max-height: 90vh; overflow-y: auto; }
+  .modal-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 20px; }
+  .modal-title { font-size: 18px; font-weight: 600; margin-bottom: 20px; }
+  .form-group { margin-bottom: 16px; }
+  .form-label { font-size: 12px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: .4px; margin-bottom: 6px; display: block; }
+  .form-input { width: 100%; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; font-size: 15px; font-family: inherit; background: var(--bg); color: var(--text); outline: none; }
+  .form-input:focus { border-color: var(--accent); }
+  select.form-input { -webkit-appearance: none; }
+  .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+  .btn { flex: 1; padding: 14px; border-radius: 12px; font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer; border: none; transition: opacity .15s; }
+  .btn:active { opacity: .7; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-secondary { background: var(--border); color: var(--text-2); }
+  .btn-danger { background: #fee2e2; color: var(--red); }
+
+  /* ── CHIPS ── */
+  .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { padding: 6px 14px; border-radius: 20px; border: 1.5px solid var(--border); font-size: 13px; font-weight: 500; cursor: pointer; transition: all .15s; background: var(--bg); color: var(--text-2); }
+  .chip.selected { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  /* ════════ CALENDAR ════════ */
+  .cal-nav { display: flex; align-items: center; justify-content: space-between; padding: 0 20px 12px; }
+  .cal-month { font-size: 18px; font-weight: 600; }
+  .cal-nav-btn { width: 32px; height: 32px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); display: flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; color: var(--text-2); }
+  .cal-grid { padding: 0 12px; }
+  .cal-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); margin-bottom: 4px; }
+  .cal-wd { text-align: center; font-size: 11px; font-weight: 600; color: var(--text-3); padding: 4px 0; }
+  .cal-wd:first-child { color: var(--red); }
+  .cal-wd:last-child { color: var(--blue); }
+  .cal-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+  .cal-day { min-height: 68px; padding: 4px 3px; border-radius: 10px; cursor: pointer; }
+  .cal-day:active { background: var(--border); }
+  .cal-day.other { opacity: .3; }
+  .cal-day-num { font-size: 13px; text-align: center; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; margin: 0 auto 2px; border-radius: 50%; font-weight: 400; }
+  .cal-day.today .cal-day-num { background: var(--accent); color: #fff; font-weight: 600; }
+  .cal-day.sun .cal-day-num { color: var(--red); }
+  .cal-day.sat .cal-day-num { color: var(--blue); }
+  .cal-day.today .cal-day-num { color: #fff !important; }
+  .cal-dot { height: 14px; display: flex; flex-direction: column; gap: 2px; }
+  .ev-dot { font-size: 9px; line-height: 1.3; padding: 1px 3px; border-radius: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dot-personal { background: #dbeafe; color: #1e40af; }
+  .dot-work { background: #fee2e2; color: #991b1b; }
+  .dot-meet { background: #dcfce7; color: #14532d; }
+  .dot-anniv { background: #fce7f3; color: #831843; }
+  .dot-etc { background: #f1f5f9; color: #475569; }
+
+  /* ── EVENT LIST (below calendar) ── */
+  .ev-list-date { font-size: 14px; font-weight: 600; padding: 16px 20px 8px; color: var(--text-2); }
+  .ev-item { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+  .ev-dot-bar { width: 3px; height: 36px; border-radius: 2px; flex-shrink: 0; }
+  .ev-info { flex: 1; }
+  .ev-name { font-size: 15px; font-weight: 500; }
+  .ev-meta { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+  .ev-del { font-size: 18px; color: var(--text-3); padding: 4px 8px; cursor: pointer; }
+
+  /* ════════ TASKS ════════ */
+  .task-item { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; }
+  .task-check { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border); flex-shrink: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; margin-top: 1px; transition: all .15s; }
+  .task-check.done { background: var(--green); border-color: var(--green); }
+  .task-check.done::after { content: '✓'; color: #fff; font-size: 12px; font-weight: 700; }
+  .task-info { flex: 1; }
+  .task-name { font-size: 15px; font-weight: 400; }
+  .task-name.done { text-decoration: line-through; color: var(--text-3); }
+  .task-meta { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+  .task-del { font-size: 18px; color: var(--text-3); padding: 4px 8px; cursor: pointer; }
+  .priority-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 7px; }
+  .p-high { background: var(--red); }
+  .p-mid { background: var(--orange); }
+  .p-low { background: var(--text-3); }
+
+  /* ════════ WORKOUT ════════ */
+  .stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 16px; margin-bottom: 10px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .stat-val { font-size: 28px; font-weight: 600; letter-spacing: -1px; }
+  .stat-label { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+  .workout-item { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
+  .workout-icon { width: 40px; height: 40px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  .workout-info { flex: 1; }
+  .workout-name { font-size: 15px; font-weight: 500; }
+  .workout-meta { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+  .workout-del { font-size: 18px; color: var(--text-3); padding: 4px 8px; cursor: pointer; }
+
+  /* ── mini calendar bar (workout) ── */
+  .week-bar { display: flex; gap: 6px; padding: 12px 16px; overflow-x: auto; }
+  .week-day { min-width: 44px; height: 64px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; flex-shrink: 0; }
+  .week-day.active { background: var(--accent); border-color: var(--accent); }
+  .week-day.active .wd-name, .week-day.active .wd-num { color: #fff !important; }
+  .wd-name { font-size: 10px; font-weight: 600; color: var(--text-3); }
+  .wd-num { font-size: 15px; font-weight: 600; color: var(--text); }
+  .wd-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--green); }
+
+  /* empty state */
+  .empty { text-align: center; padding: 48px 20px; color: var(--text-3); font-size: 14px; }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ── CALENDAR TAB ── -->
+  <div id="page-cal" class="page screen active">
+    <div class="screen-header">
+      <div class="screen-title" id="calMonthTitle"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;">
+        <span class="screen-subtitle" id="calTodayLabel"></span>
+        <div style="display:flex;gap:6px;">
+          <button class="cal-nav-btn" onclick="calNav(-1)">‹</button>
+          <button class="cal-nav-btn" onclick="calToday()">오늘</button>
+          <button class="cal-nav-btn" onclick="calNav(1)">›</button>
+        </div>
+      </div>
+    </div>
+    <div class="cal-grid">
+      <div class="cal-weekdays">
+        <div class="cal-wd">일</div><div class="cal-wd">월</div><div class="cal-wd">화</div>
+        <div class="cal-wd">수</div><div class="cal-wd">목</div><div class="cal-wd">금</div><div class="cal-wd">토</div>
+      </div>
+      <div class="cal-days" id="calDays"></div>
+    </div>
+    <div id="calEventList"></div>
+  </div>
+
+  <!-- ── TASKS TAB ── -->
+  <div id="page-task" class="page screen">
+    <div class="screen-header">
+      <div class="screen-title">할 일</div>
+      <div class="screen-subtitle" id="taskSubtitle"></div>
+    </div>
+    <div id="taskLists"></div>
+  </div>
+
+  <!-- ── WORKOUT TAB ── -->
+  <div id="page-workout" class="page screen">
+    <div class="screen-header">
+      <div class="screen-title">운동</div>
+      <div class="screen-subtitle" id="workoutSubtitle"></div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-card"><div class="stat-val" id="wkTotal">0</div><div class="stat-label">이번 달 운동</div></div>
+      <div class="stat-card"><div class="stat-val" id="wkStreak">0</div><div class="stat-label">연속 일수</div></div>
+    </div>
+    <div class="section-label">이번 주</div>
+    <div class="week-bar" id="weekBar"></div>
+    <div class="section-label" id="wkDayLabel"></div>
+    <div class="card" id="workoutList"><div class="empty"><div class="empty-icon">💪</div>오늘의 운동을 추가해보세요</div></div>
+  </div>
+
+  <!-- ── BOTTOM TAB BAR ── -->
+  <nav class="tab-bar">
+    <div class="tab-item active" onclick="switchTab('cal',this)">
+      <div class="tab-icon">📅</div>
+      <div class="tab-label">일정</div>
+    </div>
+    <div class="tab-item" onclick="switchTab('task',this)">
+      <div class="tab-icon">✅</div>
+      <div class="tab-label">할 일</div>
+    </div>
+    <div class="tab-item" onclick="switchTab('workout',this)">
+      <div class="tab-icon">💪</div>
+      <div class="tab-label">운동</div>
+    </div>
+  </nav>
+</div>
+
+<!-- ── FAB ── -->
+<button class="btn-fab" id="fab" onclick="openAddModal()">+</button>
+
+<!-- ── MODAL ── -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalBg(event)">
+  <div class="modal-sheet" id="modalSheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modalTitle">추가</div>
+    <div id="modalBody"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">취소</button>
+      <button class="btn btn-primary" id="modalSaveBtn" onclick="saveModal()">저장</button>
+    </div>
+    <div id="deleteRow" style="display:none;margin-top:8px;">
+      <button class="btn btn-danger" style="width:100%;" onclick="deleteItem()">삭제</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA ──
+const DB_KEY = 'myapp_v2';
+function load() { try { return JSON.parse(localStorage.getItem(DB_KEY)) || {events:[],tasks:[],workouts:[]}; } catch { return {events:[],tasks:[],workouts:[]}; } }
+function save(db) { localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+let db = load();
+
+// ── UTILS ──
+const today = new Date();
+const TY = today.getFullYear(), TM = today.getMonth(), TD = today.getDate();
+function fmt(d) { return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function fmtDisplay(ds) { const [y,m,d]=ds.split('-'); return y+'년 '+m+'월 '+d+'일'; }
+const MONTHS=['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+const DAYS=['일','월','화','수','목','금','토'];
+const catClass={personal:'dot-personal',work:'dot-work',meet:'dot-meet',anniv:'dot-anniv',etc:'dot-etc'};
+const catLabel={personal:'개인',work:'업무',meet:'약속',anniv:'기념일',etc:'기타'};
+const catColors={personal:'#3b82f6',work:'#e74c3c',meet:'#22c55e',anniv:'#a855f7',etc:'#888'};
+const wkIcons={running:'🏃',cycling:'🚴',swim:'🏊',gym:'🏋️',yoga:'🧘',hiking:'⛰️',tennis:'🎾',other:'💪'};
+const wkLabel={running:'달리기',cycling:'사이클',swim:'수영',gym:'웨이트',yoga:'요가',hiking:'등산',tennis:'테니스',other:'기타'};
+
+let curTab = 'cal';
+let calYear = TY, calMonth = TM;
+let selCalDate = fmt(today);
+let selWkDate = fmt(today);
+let editMode = null; // {type, idx}
+
+// ── TABS ──
+function switchTab(tab, el) {
+  curTab = tab;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-'+tab).classList.add('active');
+  el.classList.add('active');
+  if(tab==='cal') renderCal();
+  if(tab==='task') renderTasks();
+  if(tab==='workout') renderWorkout();
+}
+
+// ════════ CALENDAR ════════
+function renderCal() {
+  document.getElementById('calMonthTitle').textContent = calYear+'년 '+MONTHS[calMonth];
+  document.getElementById('calTodayLabel').textContent = '오늘 '+TY+'년 '+(TM+1)+'월 '+TD+'일 '+DAYS[today.getDay()]+'요일';
+  const grid = document.getElementById('calDays');
+  grid.innerHTML = '';
+  const first = new Date(calYear, calMonth, 1);
+  const last = new Date(calYear, calMonth+1, 0);
+  const startDow = first.getDay();
+
+  const addCell = (date, other) => {
+    const ds = fmt(date);
+    const dow = date.getDay();
+    const cell = document.createElement('div');
+    cell.className = 'cal-day'+(other?' other':'')+(dow===0?' sun':dow===6?' sat':'')+(ds===fmt(today)?' today':'');
+    const dayEvs = db.events.filter(e=>e.date===ds);
+    cell.innerHTML = `<div class="cal-day-num">${date.getDate()}</div><div class="cal-dot">${dayEvs.slice(0,2).map(e=>`<div class="ev-dot ${catClass[e.cat]||'dot-etc'}">${e.name}</div>`).join('')}${dayEvs.length>2?`<div class="ev-dot dot-etc">+${dayEvs.length-2}</div>`:''}</div>`;
+    cell.onclick = () => { selCalDate = ds; renderCal(); };
+    if(ds===selCalDate) cell.style.background='var(--border)';
+    grid.appendChild(cell);
+  };
+
+  for(let i=0;i<startDow;i++) addCell(new Date(calYear,calMonth,-startDow+i+1),true);
+  for(let d=1;d<=last.getDate();d++) addCell(new Date(calYear,calMonth,d),false);
+  const rem = 7-(grid.children.length%7); if(rem<7) for(let i=1;i<=rem;i++) addCell(new Date(calYear,calMonth+1,i),true);
+
+  renderCalEvents();
+}
+
+function renderCalEvents() {
+  const list = document.getElementById('calEventList');
+  const evs = db.events.filter(e=>e.date===selCalDate);
+  list.innerHTML = `<div class="ev-list-date">${fmtDisplay(selCalDate)}</div>`;
+  if(!evs.length) { list.innerHTML += `<div class="empty"><div class="empty-icon">📭</div>일정이 없어요</div>`; return; }
+  const card = document.createElement('div'); card.className='card';
+  evs.forEach((ev,i)=>{
+    const idx = db.events.indexOf(ev);
+    const row = document.createElement('div'); row.className='card-row ev-item';
+    row.innerHTML=`<div class="ev-dot-bar" style="background:${catColors[ev.cat]||'#888'}"></div><div class="ev-info"><div class="ev-name">${ev.name}</div><div class="ev-meta">${catLabel[ev.cat]||'기타'}${ev.memo?' · '+ev.memo:''}</div></div><div class="ev-del" onclick="openEditEvent(${idx})">›</div>`;
+    card.appendChild(row);
+  });
+  list.appendChild(card);
+}
+
+function calNav(dir) { calMonth+=dir; if(calMonth>11){calMonth=0;calYear++;} if(calMonth<0){calMonth=11;calYear--;} renderCal(); }
+function calToday() { calYear=TY;calMonth=TM;selCalDate=fmt(today);renderCal(); }
+
+// ════════ TASKS ════════
+function renderTasks() {
+  const pending = db.tasks.filter(t=>!t.done);
+  const done = db.tasks.filter(t=>t.done);
+  document.getElementById('taskSubtitle').textContent = `남은 할 일 ${pending.length}개`;
+  const lists = document.getElementById('taskLists');
+  lists.innerHTML = '';
+
+  if(!db.tasks.length) { lists.innerHTML='<div class="empty"><div class="empty-icon">📝</div>할 일을 추가해보세요</div>'; return; }
+
+  const renderGroup = (title, items) => {
+    if(!items.length) return;
+    lists.innerHTML += `<div class="section-label">${title}</div>`;
+    const card = document.createElement('div'); card.className='card';
+    items.forEach(t => {
+      const idx = db.tasks.indexOf(t);
+      const pClass = t.priority==='high'?'p-high':t.priority==='mid'?'p-mid':'p-low';
+      const row = document.createElement('div'); row.className='card-row task-item';
+      row.innerHTML=`<div class="task-check${t.done?' done':''}" onclick="toggleTask(${idx})"></div><div class="priority-dot ${pClass}"></div><div class="task-info"><div class="task-name${t.done?' done':''}">${t.name}</div><div class="task-meta">${t.due?'📅 '+fmtDisplay(t.due)+'  ':''}</div></div><div class="task-del" onclick="openEditTask(${idx})">›</div>`;
+      card.appendChild(row);
+    });
+    lists.appendChild(card);
+  };
+
+  renderGroup('📌 진행 중', pending);
+  renderGroup('✅ 완료', done);
+}
+
+function toggleTask(idx) { db.tasks[idx].done = !db.tasks[idx].done; save(db); renderTasks(); }
+
+// ════════ WORKOUT ════════
+function renderWorkout() {
+  const now = new Date();
+  const monthStr = TY+'-'+String(TM+1).padStart(2,'0');
+  const monthWks = db.workouts.filter(w=>w.date.startsWith(monthStr));
+  document.getElementById('wkTotal').textContent = monthWks.length;
+  document.getElementById('workoutSubtitle').textContent = now.getMonth()+1+'월 운동 기록';
+
+  // streak
+  let streak=0, d=new Date(today);
+  while(true){ const ds=fmt(d); if(db.workouts.find(w=>w.date===ds)){streak++;d.setDate(d.getDate()-1);}else break; }
+  document.getElementById('wkStreak').textContent = streak;
+
+  // week bar
+  const bar = document.getElementById('weekBar'); bar.innerHTML='';
+  for(let i=6;i>=0;i--){
+    const dd=new Date(today); dd.setDate(today.getDate()-i);
+    const ds=fmt(dd); const hasWk=db.workouts.find(w=>w.date===ds);
+    const el=document.createElement('div'); el.className='week-day'+(ds===selWkDate?' active':'');
+    el.innerHTML=`<div class="wd-name">${DAYS[dd.getDay()]}</div><div class="wd-num">${dd.getDate()}</div>${hasWk?'<div class="wd-dot"></div>':'<div style="height:5px"></div>'}`;
+    el.onclick=()=>{selWkDate=ds;renderWorkout();};
+    bar.appendChild(el);
+  }
+
+  // day label
+  const [y,m,dd2]=selWkDate.split('-');
+  document.getElementById('wkDayLabel').textContent = m+'월 '+dd2+'일 운동';
+
+  // list
+  const dayWks = db.workouts.filter(w=>w.date===selWkDate);
+  const listEl = document.getElementById('workoutList'); listEl.innerHTML='';
+  if(!dayWks.length){ listEl.innerHTML='<div class="empty"><div class="empty-icon">💪</div>운동을 추가해보세요</div>'; return; }
+  dayWks.forEach(w=>{
+    const idx=db.workouts.indexOf(w);
+    const row=document.createElement('div'); row.className='card-row workout-item';
+    row.innerHTML=`<div class="workout-icon">${wkIcons[w.type]||'💪'}</div><div class="workout-info"><div class="workout-name">${wkLabel[w.type]||'운동'}</div><div class="workout-meta">${w.duration?w.duration+'분':''}${w.note?' · '+w.note:''}</div></div><div class="workout-del" onclick="openEditWorkout(${idx})">›</div>`;
+    listEl.appendChild(row);
+  });
+}
+
+// ════════ MODAL ════════
+let _modalSave = null;
+let _editIdx = -1;
+let _editType = '';
+
+function openModal(title, bodyHTML, saveFn, showDelete) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = bodyHTML;
+  document.getElementById('deleteRow').style.display = showDelete ? 'block' : 'none';
+  document.getElementById('modalOverlay').classList.add('open');
+  _modalSave = saveFn;
+}
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); _editIdx=-1; _editType=''; }
+function closeModalBg(e) { if(e.target===document.getElementById('modalOverlay')) closeModal(); }
+function saveModal() { if(_modalSave) _modalSave(); }
+function deleteItem() {
+  if(_editType==='event') { db.events.splice(_editIdx,1); save(db); closeModal(); renderCal(); }
+  else if(_editType==='task') { db.tasks.splice(_editIdx,1); save(db); closeModal(); renderTasks(); }
+  else if(_editType==='workout') { db.workouts.splice(_editIdx,1); save(db); closeModal(); renderWorkout(); }
+}
+
+// ── ADD (FAB) ──
+function openAddModal() {
+  if(curTab==='cal') openAddEvent(selCalDate);
+  else if(curTab==='task') openAddTask();
+  else openAddWorkout(selWkDate);
+}
+
+// ── EVENT MODAL ──
+function evModalBody(ev) {
+  const cats = ['personal','work','meet','anniv','etc'];
+  return `
+    <div class="form-group"><label class="form-label">일정 이름</label><input class="form-input" id="m-evName" placeholder="일정 이름" value="${ev?.name||''}"></div>
+    <div class="form-group"><label class="form-label">날짜</label><input class="form-input" type="date" id="m-evDate" value="${ev?.date||selCalDate}"></div>
+    <div class="form-group"><label class="form-label">카테고리</label>
+    <div class="chip-row">${cats.map(c=>`<div class="chip${(ev?.cat||'personal')===c?' selected':''}" onclick="selectChip(this,'evCat')" data-val="${c}">${catLabel[c]}</div>`).join('')}</div>
+    <input type="hidden" id="evCat" value="${ev?.cat||'personal'}"></div>
+    <div class="form-group"><label class="form-label">메모</label><input class="form-input" id="m-evMemo" placeholder="메모 (선택)" value="${ev?.memo||''}"></div>`;
+}
+function openAddEvent(date) {
+  openModal('일정 추가', evModalBody({date}), ()=>{
+    const name=document.getElementById('m-evName').value.trim(); if(!name) return;
+    db.events.push({name,date:document.getElementById('m-evDate').value,cat:document.getElementById('evCat').value,memo:document.getElementById('m-evMemo').value});
+    save(db); closeModal(); renderCal();
+  }, false);
+}
+function openEditEvent(idx) {
+  _editIdx=idx; _editType='event';
+  const ev=db.events[idx];
+  openModal('일정 수정', evModalBody(ev), ()=>{
+    const name=document.getElementById('m-evName').value.trim(); if(!name) return;
+    db.events[idx]={name,date:document.getElementById('m-evDate').value,cat:document.getElementById('evCat').value,memo:document.getElementById('m-evMemo').value};
+    save(db); closeModal(); renderCal();
+  }, true);
+}
+
+// ── TASK MODAL ──
+function taskModalBody(t) {
+  const pris=['high','mid','low']; const priLabel={high:'🔴 높음',mid:'🟠 보통',low:'⚪ 낮음'};
+  return `
+    <div class="form-group"><label class="form-label">할 일</label><input class="form-input" id="m-tName" placeholder="할 일 이름" value="${t?.name||''}"></div>
+    <div class="form-group"><label class="form-label">마감일</label><input class="form-input" type="date" id="m-tDue" value="${t?.due||''}"></div>
+    <div class="form-group"><label class="form-label">우선순위</label>
+    <div class="chip-row">${pris.map(p=>`<div class="chip${(t?.priority||'mid')===p?' selected':''}" onclick="selectChip(this,'tPri')" data-val="${p}">${priLabel[p]}</div>`).join('')}</div>
+    <input type="hidden" id="tPri" value="${t?.priority||'mid'}"></div>`;
+}
+function openAddTask() {
+  openModal('할 일 추가', taskModalBody(null), ()=>{
+    const name=document.getElementById('m-tName').value.trim(); if(!name) return;
+    db.tasks.push({name,due:document.getElementById('m-tDue').value,priority:document.getElementById('tPri').value,done:false});
+    save(db); closeModal(); renderTasks();
+  }, false);
+}
+function openEditTask(idx) {
+  _editIdx=idx; _editType='task';
+  openModal('할 일 수정', taskModalBody(db.tasks[idx]), ()=>{
+    const name=document.getElementById('m-tName').value.trim(); if(!name) return;
+    db.tasks[idx]={...db.tasks[idx],name,due:document.getElementById('m-tDue').value,priority:document.getElementById('tPri').value};
+    save(db); closeModal(); renderTasks();
+  }, true);
+}
+
+// ── WORKOUT MODAL ──
+function wkModalBody(w) {
+  const types=Object.keys(wkIcons);
+  return `
+    <div class="form-group"><label class="form-label">날짜</label><input class="form-input" type="date" id="m-wDate" value="${w?.date||selWkDate}"></div>
+    <div class="form-group"><label class="form-label">운동 종류</label>
+    <div class="chip-row">${types.map(t=>`<div class="chip${(w?.type||'gym')===t?' selected':''}" onclick="selectChip(this,'wType')" data-val="${t}">${wkIcons[t]} ${wkLabel[t]}</div>`).join('')}</div>
+    <input type="hidden" id="wType" value="${w?.type||'gym'}"></div>
+    <div class="form-group"><label class="form-label">운동 시간 (분)</label><input class="form-input" type="number" id="m-wDur" placeholder="30" value="${w?.duration||''}"></div>
+    <div class="form-group"><label class="form-label">메모</label><input class="form-input" id="m-wNote" placeholder="오늘의 느낌 (선택)" value="${w?.note||''}"></div>`;
+}
+function openAddWorkout(date) {
+  openModal('운동 기록', wkModalBody({date}), ()=>{
+    db.workouts.push({date:document.getElementById('m-wDate').value,type:document.getElementById('wType').value,duration:document.getElementById('m-wDur').value,note:document.getElementById('m-wNote').value});
+    save(db); closeModal(); renderWorkout();
+  }, false);
+}
+function openEditWorkout(idx) {
+  _editIdx=idx; _editType='workout';
+  openModal('운동 수정', wkModalBody(db.workouts[idx]), ()=>{
+    db.workouts[idx]={...db.workouts[idx],date:document.getElementById('m-wDate').value,type:document.getElementById('wType').value,duration:document.getElementById('m-wDur').value,note:document.getElementById('m-wNote').value};
+    save(db); closeModal(); renderWorkout();
+  }, true);
+}
+
+// ── CHIP SELECT ──
+function selectChip(el, inputId) {
+  el.closest('.chip-row').querySelectorAll('.chip').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById(inputId).value = el.dataset.val;
+}
+
+// ── INIT ──
+renderCal();
+</script>
+</body>
+</html>
